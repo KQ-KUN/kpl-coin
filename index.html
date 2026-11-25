@@ -95,6 +95,16 @@
     <p id="error" role="alert" hidden></p>
     <button id="reload" data-action="reload" class="secondary" hidden>重新加载</button>
   </main>
+  <dialog id="discard-dialog" aria-labelledby="discard-title" aria-describedby="discard-note">
+    <form method="dialog">
+      <h2 id="discard-title">清除上次挑战存档？</h2>
+      <p id="discard-note">此浏览器保存的比赛进度将无法恢复。</p>
+      <div class="discard-actions">
+        <button value="cancel" autofocus>保留存档</button>
+        <button class="primary" value="discard">确认清除</button>
+      </div>
+    </form>
+  </dialog>
   <footer><span>非官方粉丝自制历史娱乐游戏</span><a id="hub-link" href="/" hidden>← 游戏中心</a><span id="model-label">本地快照</span></footer>
   <noscript>需要开启 JavaScript 才能运行历史模拟器。</noscript>
   <script type="module" src="./src/app.mjs"></script>

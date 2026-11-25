@@ -43,7 +43,15 @@ try{
  checks.push('trader: choice/settlement restores once, next preview does not settle again');
  await home(p);await p.evaluate(k=>localStorage.setItem(k,'{broken'),key);await p.reload();await p.locator('#resume-panel').waitFor({state:'visible'});
  assert.match(await p.locator('#resume-note').textContent(),/损坏/);assert.equal(await p.locator('#resume-game').isDisabled(),true);
- await p.locator('[data-action="discard-save"]').click();assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);await p.locator('#start').click();await p.locator('#play').waitFor({state:'visible'});
+ const discard=p.locator('[data-action="discard-save"]'),dialog=p.locator('#discard-dialog');
+ await discard.click();await dialog.waitFor();
+ assert.equal(await p.evaluate(()=>document.activeElement.value),'cancel');
+ await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),'{broken');
+ assert.equal(await discard.evaluate(button=>document.activeElement===button),true);
+ await discard.click();await dialog.getByRole('button',{name:'确认清除'}).click();
+ await p.waitForFunction(k=>localStorage.getItem(k)===null,key);
+ await p.locator('#start').click();await p.locator('#play').waitFor({state:'visible'});
  checks.push('corrupt save: explicit message and clear/restart; normal game still works');
  await home(p);await p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.context.identity.gameVersion='incompatible';localStorage.setItem(k,JSON.stringify(s));},key);
  await p.reload();await p.locator('#resume-game').click();await p.waitForFunction(()=>document.querySelector('#resume-note').textContent.includes('版本'));
@@ -64,6 +72,10 @@ try{
  for(const width of [320,390,768,1366]){
   const view=await context({viewport:{width,height:844}}),vp=await view.newPage();await vp.goto(url);await vp.locator('#team-grid button').first().waitFor();
   assert.ok(await vp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await vp.keyboard.press('Tab');assert.ok(await vp.evaluate(()=>document.activeElement!==document.body));
+  if(width===320){
+   const layout=await vp.evaluate(()=>{const grid=document.querySelector('#team-grid');return {scrollable:grid.scrollHeight>grid.clientHeight&&getComputedStyle(grid).overflowY==='auto',start:document.querySelector('#start').getBoundingClientRect().bottom,height:innerHeight};});
+   assert.ok(layout.scrollable);assert.ok(layout.start<=layout.height,JSON.stringify(layout));
+  }
   const shot=path.join(directory,`home-${width}.png`);await vp.screenshot({path:shot,fullPage:true});screenshots.push(shot);await view.close();
  }
  checks.push('320/390/768/1366: no overflow, keyboard focus, reduced-motion');

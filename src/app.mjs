@@ -324,6 +324,13 @@ async function copy(){
   try{await navigator.clipboard.writeText(text);$('copy-status').textContent='战绩摘要已复制。';}
   catch{$('copy-status').innerHTML='<label for="copy-fallback">剪贴板不可用，请复制下方摘要</label><textarea id="copy-fallback" rows="7"></textarea>';$('copy-fallback').value=text;$('copy-fallback').select();}
 }
+const discardDialog=$('discard-dialog');
+discardDialog.addEventListener('close',()=>{
+  if(discardDialog.returnValue!=='discard')return;
+  try{localStorage.removeItem(CHECKPOINT_KEY);}
+  catch{$('resume-note').textContent='浏览器未能清除存档，请重试。';return;}
+  detachSave();renderResume();$('start').focus();
+});
 document.addEventListener('click',async event=>{
   const button=event.target instanceof Element?event.target.closest('button[data-action]'):null;if(!button||button.disabled)return;
   if(button.dataset.action==='reload'){location.reload();return;}
@@ -332,7 +339,7 @@ document.addEventListener('click',async event=>{
   try{switch(button.dataset.action){
     case 'home':stopMotion();playback?.dispose();flushSave();detachSave();session=null;review.clear();renderHome();window.scrollTo({top:0,behavior:'instant'});break;
     case 'resume':await resume();break;
-    case 'discard-save':detachSave();try{localStorage.removeItem(CHECKPOINT_KEY);}catch{}renderResume();$('start').focus();break;
+    case 'discard-save':discardDialog.returnValue='';discardDialog.showModal();break;
     case 'mode':mode=button.dataset.mode;trackCoin('coin-select-mode');applyCompetition(mode==='trader'?'all':loyalCompetitionKind);break;
     case 'team':teamId=button.dataset.team;trackCoin('coin-select-team');renderHome();break;
     case 'start':start();break;
