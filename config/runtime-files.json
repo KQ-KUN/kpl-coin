@@ -31,9 +31,11 @@
     "assets/teams/fire-leopard-2022.png",
     "data/assets-manifest.json",
     "data/coin-official-v2.1.json",
+    "data/coin-official-v2.2.json",
     "data/coin-ui-v1.json",
     "data/consumption-manifest.json",
     "data/official-manifest-v2.1.json",
+    "data/official-manifest-v2.2.json",
     "index.html",
     "runtime/ledger.mjs",
     "src/analytics.mjs",
@@ -50,7 +52,8 @@
     "styles.css"
   ],
   "retainedCompatibility": {
-    "data/coin-ui-v1.json": "Required by ?dataset=v1 historical acceptance links; not requested by default play."
+    "data/coin-ui-v1.json": "Required by ?dataset=v1 historical acceptance links; not requested by default play.",
+    "data/coin-official-v2.1.json": "Required to resume checkpoints saved before the 2026 annual-finals update."
   },
   "sourceOnly": [
     "data/coin-official-v2.json",

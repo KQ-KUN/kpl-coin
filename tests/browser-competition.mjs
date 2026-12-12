@@ -2,7 +2,7 @@ import {createRequire} from 'node:module';import {readFile,writeFile,mkdir} from
 import {createStaticServer} from '../scripts/serve.mjs';import {decodeOfficial} from '../src/official-data.mjs';import {createCompetitionGame,filterCompetition} from '../src/competition.mjs';
 import {homeTeams} from '../src/presentation.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),out=path.join(root,'verification-presentation');await mkdir(out,{recursive:true});
-const d=decodeOfficial(JSON.parse(await readFile(path.join(root,'data/coin-official-v2.1.json'))));
+const d=decodeOfficial(JSON.parse(await readFile(path.join(root,'data/coin-official-v2.2.json'))));
 const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE??'playwright');
 const server=createStaticServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${server.address().port}/`;
 const browser=await chromium.launch({channel:'msedge',headless:true}),checks=[],errors=[],requests=[];
@@ -19,7 +19,8 @@ try{
  for(const [width,height] of [[360,740],[390,844],[430,932],[768,1024],[1440,900]]){
   await page.setViewportSize({width,height});await load();assert.equal(await page.locator('#dataset-choice').inputValue(),'all');
   assert.deepEqual(await page.locator('#dataset-choice option').allTextContents(),['全部比赛','联赛','杯赛']);
-  for(const [kind,count]of [['all',327],['league',268],['cup',59]]){
+  for(const kind of ['all','league','cup']){
+   const count=filterCompetition(d,kind).teams.find(team=>team.id==='smoba:10027').match_count;
    await page.locator('#dataset-choice').selectOption(kind);assert.match(await page.locator('#selection-meta').textContent(),new RegExp(`^${count} 场`));
    assert.equal(await page.locator('[data-action="team"]').count(),homeTeams(filterCompetition(d,kind).teams).length);
    const grid=await page.locator('#team-grid').evaluate(e=>({rows:getComputedStyle(e).gridAutoRows,height:e.clientHeight,padding:parseFloat(getComputedStyle(e).paddingTop)+parseFloat(getComputedStyle(e).paddingBottom),gap:parseFloat(getComputedStyle(e).rowGap)}));
@@ -66,10 +67,10 @@ try{
  await click('home');await page.locator('#dataset-choice').selectOption('cup');await page.locator('button[data-mode="trader"]').click();
  assert.equal(await page.locator('#dataset-bar').isVisible(),false);assert.equal(await page.locator('#dataset-choice').inputValue(),'all');
  assert.ok(!(await page.locator('#challenge-info').textContent()).includes('无已验收'));assert.equal(await page.locator('#start').isEnabled(),true);
- await page.locator('#challenge-type').selectOption('season');assert.equal(await page.locator('#challenge-season option').count(),29);await page.locator('#challenge-season').selectOption('KIC2022');assert.match(await page.locator('#challenge-info').textContent(),/82 场/);
+ await page.locator('#challenge-type').selectOption('season');assert.equal(await page.locator('#challenge-season option').count(),30);await page.locator('#challenge-season').selectOption('KIC2022');assert.match(await page.locator('#challenge-info').textContent(),/82 场/);
  await page.screenshot({path:path.join(out,'trader-home-390.png')});
  await page.locator('button[data-mode="loyal"]').click();assert.equal(await page.locator('#dataset-choice').inputValue(),'cup');assert.equal(await page.locator('#dataset-bar').isVisible(),true);
- await page.locator('#dataset-choice').selectOption('league');await page.locator('button[data-mode="trader"]').click();assert.equal(await page.locator('#challenge-season option[value="KIC2022"]').count(),1);assert.equal(await page.locator('#challenge-season option').count(),29);
+ await page.locator('#dataset-choice').selectOption('league');await page.locator('button[data-mode="trader"]').click();assert.equal(await page.locator('#challenge-season option[value="KIC2022"]').count(),1);assert.equal(await page.locator('#challenge-season option').count(),30);
  await page.locator('#challenge-type').selectOption('season_team');await page.locator('#challenge-season').selectOption('KPL2020S1');await page.locator('#challenge-team').selectOption('smoba:10027');await click('start');
  assert.equal(await page.locator('#review-forward').isDisabled(),true);assert.equal(await page.locator('[data-testid="score"]').count(),0);
  await page.locator('[data-choice="a"]').click();await click('confirm');await click('next');await page.locator('[data-choice="b"]').click();await click('confirm');
@@ -78,5 +79,5 @@ try{
  await click('next');assert.equal(await page.locator('[data-testid="score"]').count(),0);assert.equal(await page.locator('#review-forward').isDisabled(),true);await click('back');await click('forward');assert.equal(await page.locator('[data-testid="score"]').count(),0);
  await click('home');assert.equal(await page.evaluate(()=>window.__timers.size),0);record('trader filter fallbacks, past-only review and return to unanswered preview never resettle or leak');
  assert.deepEqual(errors,[]);assert.ok(requests.every(r=>new URL(r).origin===new URL(url).origin));
- await writeFile(path.join(out,'browser-results.json'),JSON.stringify({all_passed:true,browser:browser.version(),physicalDevice:false,checks,errors,filters:{all:2631,league:1989,cup:642}},null,2)+'\n');
+ await writeFile(path.join(out,'browser-results.json'),JSON.stringify({all_passed:true,browser:browser.version(),physicalDevice:false,checks,errors,filters:{all:2685,league:2043,cup:642}},null,2)+'\n');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

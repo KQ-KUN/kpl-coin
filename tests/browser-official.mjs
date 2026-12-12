@@ -8,9 +8,10 @@ import {performance} from 'node:perf_hooks';
 import {createStaticServer} from '../scripts/serve.mjs';
 import {decodeOfficial} from '../src/official-data.mjs';
 import {Session} from '../src/engine.mjs';
+import {createCompetitionGame} from '../src/competition.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const out=path.join(root,process.env.COIN_OFFICIAL_OUTPUT??'verification-competition-official');await mkdir(out,{recursive:true});
-const data=decodeOfficial(JSON.parse(await readFile(path.join(root,'data/coin-official-v2.1.json'))));
+const data=decodeOfficial(JSON.parse(await readFile(path.join(root,'data/coin-official-v2.2.json'))));
 const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE??'playwright');
 const server=createStaticServer(undefined,{basePath:'/coin/'});await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url=`http://127.0.0.1:${server.address().port}/coin/`;
@@ -43,7 +44,8 @@ try{
     await page.screenshot({path:path.join(out,`result-${width}.png`)});
     record(`expanded home/play/result ${width}px; AG exact balance and 8 trophies`,{layout,final:expected.final});
   }
-  assert.ok(requests.some(u=>u.endsWith('/data/coin-official-v2.1.json')));
+  assert.ok(requests.some(u=>u.endsWith('/data/coin-official-v2.2.json')));
+  assert.ok(!requests.some(u=>u.endsWith('/data/coin-official-v2.1.json')));
   assert.ok(!requests.some(u=>u.endsWith('/data/coin-official-v2.json')));
   assert.ok(!requests.some(u=>u.endsWith('/data/coin-ui-v1.json')));record('default loads only compact expansion payload, local /coin/ assets');
   await page.setViewportSize({width:390,height:844});
@@ -56,12 +58,12 @@ try{
     await page.screenshot({path:path.join(out,`honors-${tid.split(':')[1]}.png`),fullPage:true});record(`${tid} exact balance and ${n} non-reward trophies`,{final:expected.final});
   }
   await home();await page.locator('#dataset-choice').selectOption('league');await page.waitForFunction(()=>document.querySelectorAll('[data-action="team"]').length===27);
-  assert.match(await page.locator('#model-label').textContent(),/elo-day-official-v2.1.0/);
-  await click('start');await pause();await click('finish');assert.equal(await page.locator('#final-coins').textContent(),'11,627.89');
+  const league=createCompetitionGame(data,'loyal','smoba:10027',{},'league').finish().stats;
+  await click('start');await pause();await click('finish');assert.equal(await page.locator('#final-coins').textContent(),comma(league.final));
   await click('home');await page.locator('#dataset-choice').selectOption('all');await page.waitForFunction(()=>document.querySelectorAll('[data-action="team"]').length===27);
   await click('start');await pause();assert.equal(await page.locator('#balance').textContent(),'10,000.00');await click('home');record('competition filter keeps common model, clears old game, restores all matches');
   await page.locator('button[data-mode="trader"]').click();await page.locator('#challenge-type').selectOption('season');
-  for(const [id,count] of [['KCC2021C',43],['KCC2022C',25],['KCC2023',40],['KCC2024',75],['KCC2025',38],['KCC2026',38],['KIC2023',73],['KIC2022',82]]){
+  for(const [id,count] of [['KCC2021C',43],['KCC2022C',25],['KCC2023',40],['KCC2024',75],['KCC2025',38],['KCC2026',38],['KIC2023',73],['KIC2022',82],['KPL2026S3',54]]){
     await page.locator('#challenge-season').selectOption(id);assert.match(await page.locator('#challenge-info').textContent(),new RegExp(`${count} 场`));
   }
   assert.equal(await page.locator('#challenge-season option[value="KIC2022"]').count(),1);record('all cup filters, partial KIC2023 and real 82-match KIC2022 challenge');

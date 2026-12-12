@@ -1,0 +1,32 @@
+{
+  "budget_bytes": 524288,
+  "bytes": 424027,
+  "counts": {
+    "honors": 41,
+    "matches": 2685,
+    "seasons": 30,
+    "teams": 112
+  },
+  "ledger_sha256": "4b5bb0a4ab23e3d0f5bd7b50ba532eea4e498815df25daf4f6a255394c5b2636",
+  "model_version": "elo-day-official-v2.2.0",
+  "params_basis": "unchanged_V1_parameters",
+  "schema_version": "coin-official-2.2.0",
+  "sha256": "db2192a3dc244f1e365e87ae4456f3a7e9d157f6dbf795ff018c17a12a3cf25b",
+  "sources": {
+    "frozen_inputs": {
+      "elo": "01a67c15176c8d56dc84904246fa1e575200cf62e6750330f1ebda6d15487822",
+      "matches": "292c56c60ba42f1330fdf1dcdd3eee7cad00d1888a27e343ce79b27b253cecb9",
+      "parameters": "a1431702df437b8685c38d15fd8ee7f925cb0653c9b69351fc6100ef300c04cb",
+      "v2.1": "241626e589f792da0b965db8f7ed1cab49376f183a5fe34062402e71044ddd15"
+    },
+    "kpl_schedule": {
+      "seasonid": "KPL2026S3",
+      "sha256": "b061b4619a93021dc716015216ccb0d4be279162941c662d362ef4cdb3b00967",
+      "url": "https://kplshop-op.timi-esports.qq.com/kplow/getScheduleList"
+    },
+    "smoba": {
+      "sha256": "b8f8d5b7e994e6344bde7499711ad87c2be182891906521c8bfb1f0f1ca1b4a7",
+      "url": "https://prod.comp.smoba.qq.com/leaguesite/matches/open?league_id=20260004"
+    }
+  }
+}

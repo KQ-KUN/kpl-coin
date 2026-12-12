@@ -5,6 +5,9 @@ import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {createHandler} from '../scripts/serve.mjs';
+import {decodeOfficial} from '../src/official-data.mjs';
+import {createCompetitionGame} from '../src/competition.mjs';
+import {recordSession} from '../src/checkpoint.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const {chromium}=createRequire(import.meta.url)(process.env.KPL_PLAYWRIGHT_PATH||process.env.PLAYWRIGHT_MODULE||'playwright');
 const server=createServer(await createHandler(path.join(root,'dist'),{basePath:'/coin/'}));
@@ -56,7 +59,7 @@ try{
  await home(p);await p.evaluate(k=>{const s=JSON.parse(localStorage.getItem(k));s.context.identity.gameVersion='incompatible';localStorage.setItem(k,JSON.stringify(s));},key);
  await p.reload();await p.locator('#resume-game').click();await p.waitForFunction(()=>document.querySelector('#resume-note').textContent.includes('版本'));
  checks.push('incompatible version: explicit refusal, no automatic deletion');await c.close();
- const fail=await context();let offline=true;await fail.route('**/data/coin-official-v2.1.json',route=>offline?route.fulfill({status:503,body:'unavailable'}):route.continue());
+ const fail=await context();let offline=true;await fail.route('**/data/coin-official-v2.2.json',route=>offline?route.fulfill({status:503,body:'unavailable'}):route.continue());
  const fp=await fail.newPage();await fp.goto(url);await fp.locator('#error').waitFor({state:'visible'});assert.equal(await fp.locator('#start').isDisabled(),true);offline=false;await fp.locator('#reload').click();await fp.locator('#team-grid button').first().waitFor();
  checks.push('core data failure: entry disabled, reload succeeds without partial play');await fail.close();
  const quota=await context();await quota.addInitScript(()=>{const native=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='kpl-coin:checkpoint:v1')throw new DOMException('quota','QuotaExceededError');return native.call(this,k,v);};});
@@ -69,6 +72,24 @@ try{
  assert.match(await cp.locator('#final-coins').textContent(),/12,077\.03/);await home(cp);await cp.reload();await cp.locator('#resume-game').click();
  await cp.locator('#result').waitFor({state:'visible'});assert.equal((await saved(cp)).context.profile,'v1');assert.match(await cp.locator('#final-coins').textContent(),/12,077\.03/);
  await compatibility.close();checks.push('v1 compatibility link: frozen AG final 12,077.03 and repeated restore unchanged');
+ const old=decodeOfficial(JSON.parse(await fs.readFile(path.join(root,'data/coin-official-v2.1.json'),'utf8')));
+ const release=JSON.parse(await fs.readFile(path.join(root,'dist/release.json'),'utf8'));
+ const priorContext={identity:{gameVersion:release.version,dataHash:release.previousOfficial.sha256,ledgerHash:release.ledger_sha256},
+  profile:'official',mode:'loyal',teamId:'smoba:10027',scope:{type:'team',teamId:'smoba:10027'},competitionKind:'all'};
+ const priorSession=createCompetitionGame(old,priorContext.mode,priorContext.teamId,priorContext.scope,priorContext.competitionKind);
+ const priorRecorder=recordSession(priorSession,priorContext);priorSession.finish();
+ const priorRaw=priorRecorder.snapshot({speed:3,completeTracked:true,recapTracked:false});
+ const prior=await context(),pp=await prior.newPage();await pp.goto(url);await pp.locator('#team-grid button').first().waitFor();
+ await pp.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key,raw:priorRaw});await pp.reload();
+ await pp.locator('#resume-game').click();await pp.locator('#result').waitFor({state:'visible'});
+ assert.equal(await pp.locator('#final-coins').textContent(),'13,572.36');
+ assert.equal((await saved(pp)).context.identity.dataHash,release.previousOfficial.sha256);
+ await home(pp);await pp.locator('#team-grid button').first().waitFor();
+ await pp.locator('button[data-mode="trader"]').click();
+ await pp.locator('#challenge-type').selectOption('season');
+ await pp.locator('#challenge-season').selectOption('KPL2026S3');
+ assert.match(await pp.locator('#challenge-info').textContent(),/54 场/);
+ await prior.close();checks.push('2.1 checkpoint resumes with original data; home switches back to 2.2');
  for(const width of [320,390,768,1366]){
   const view=await context({viewport:{width,height:844}}),vp=await view.newPage();await vp.goto(url);await vp.locator('#team-grid button').first().waitFor();
   assert.ok(await vp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await vp.keyboard.press('Tab');assert.ok(await vp.evaluate(()=>document.activeElement!==document.body));

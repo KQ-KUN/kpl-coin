@@ -4,7 +4,7 @@ import {historyIndex} from './challenge.mjs';
 
 export const competitionLabels={all:'全部比赛',league:'联赛',cup:'杯赛'};
 // 赛事类型按已审计ID明确分类；年度总决赛归入联赛，选拔属于对应杯赛。
-const leagues=new Set(['KPL2020S1','KPL2020S2','KPL2021S1','KPL2021S2','KPL2022S1','KPL2022S2','KPL2023S1','KPL2023S2','KPL2024S1','KPL2024S2','KPL2024S3','KPL2025S1','KPL2025S2','KPL2025S3','KPL2026S1','KPL2026S2']);
+const leagues=new Set(['KPL2020S1','KPL2020S2','KPL2021S1','KPL2021S2','KPL2022S1','KPL2022S2','KPL2023S1','KPL2023S2','KPL2024S1','KPL2024S2','KPL2024S3','KPL2025S1','KPL2025S2','KPL2025S3','KPL2026S1','KPL2026S2','KPL2026S3']);
 const cups=new Set(['KCC2019W','KCC2020Q','KCC2020','KCC2020W','KCC2021','KCC2021C','KCC2022C','KCC2023','KCC2024','KCC2025','KCC2026','KIC2022','KIC2023']);
 export function competitionType(seasonId){
   if(leagues.has(seasonId))return 'league';

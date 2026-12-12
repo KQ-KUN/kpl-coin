@@ -1,18 +1,26 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "425a57fb576bb791a7ed5c61026fc18df7ccfac2",
+  "sourceCommit": "53b25ae21f482f0c663bdfb77f6a832d0ecfb4bd",
   "inputs": [
     {
       "path": "data/coin-ui-v1.json",
       "sha256": "f9333c03b5ea987ae68893779547044c3e7158fa483bda7405ef354002397505"
     },
     {
-      "path": "data/coin-official-v2.1.json",
-      "sha256": "241626e589f792da0b965db8f7ed1cab49376f183a5fe34062402e71044ddd15"
+      "path": "data/coin-official-v2.2.json",
+      "sha256": "db2192a3dc244f1e365e87ae4456f3a7e9d157f6dbf795ff018c17a12a3cf25b"
     },
     {
       "path": "data/assets-manifest.json",
       "sha256": "088f019841b34005a0e9547ee0dc4d1a67b14d1206b62b5d9bc72826fefb24a7"
+    },
+    {
+      "path": "data/official-manifest-v2.2.json",
+      "sha256": "bdd6037dc66a518e2c60a62e53243ae5e824b82870f4a7e1d49a95d2b0306ebc"
+    },
+    {
+      "path": "data/coin-official-v2.1.json",
+      "sha256": "241626e589f792da0b965db8f7ed1cab49376f183a5fe34062402e71044ddd15"
     },
     {
       "path": "data/official-manifest-v2.1.json",
@@ -30,14 +38,24 @@
       "bytes": 274553
     },
     {
-      "path": "data/coin-official-v2.1.json",
-      "sha256": "241626e589f792da0b965db8f7ed1cab49376f183a5fe34062402e71044ddd15",
-      "bytes": 416245
+      "path": "data/coin-official-v2.2.json",
+      "sha256": "db2192a3dc244f1e365e87ae4456f3a7e9d157f6dbf795ff018c17a12a3cf25b",
+      "bytes": 424027
     },
     {
       "path": "data/assets-manifest.json",
       "sha256": "088f019841b34005a0e9547ee0dc4d1a67b14d1206b62b5d9bc72826fefb24a7",
       "bytes": 9441
+    },
+    {
+      "path": "data/official-manifest-v2.2.json",
+      "sha256": "bdd6037dc66a518e2c60a62e53243ae5e824b82870f4a7e1d49a95d2b0306ebc",
+      "bytes": 1242
+    },
+    {
+      "path": "data/coin-official-v2.1.json",
+      "sha256": "241626e589f792da0b965db8f7ed1cab49376f183a5fe34062402e71044ddd15",
+      "bytes": 416245
     },
     {
       "path": "data/official-manifest-v2.1.json",
@@ -186,13 +204,13 @@
       "bytes": 9991
     }
   ],
-  "generatedAt": "2026-10-19T10:28:41.969Z",
+  "generatedAt": "2026-12-12T16:46:44.632Z",
   "coverage": {
-    "officialMatches": 2631,
+    "officialMatches": 2685,
     "v1CompatibilityMatches": 1989,
     "teamEntities": 112,
-    "cutoff": "2026-09-12",
-    "provenance": "Frozen consumption repository inputs; no new raw data collected."
+    "cutoff": "2026-11-14",
+    "provenance": "Frozen historical rows plus the 54 series cross-checked against both official 2026 annual-finals schedules."
   },
   "exclusionRules": [
     "Quarantined rows stay excluded.",
@@ -201,7 +219,7 @@
   ],
   "generator": {
     "name": "scripts/data-manifest.mjs",
-    "version": "f4e91b956ee8f4edd7012fbc0fe78bafc6f75bb03eef8d06c71134ac12f27715"
+    "version": "96f940967d29566be7b130a4cb1894be0bb93f9ea37c96bf4919cc0617697e8d"
   },
   "semantics": {
     "null": "unknown or not applicable; never an assumed zero",

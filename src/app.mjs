@@ -14,7 +14,7 @@ const coins=v=>{const [a,b='00']=String(v).split('.');return `${a.replace(/\B(?=
 const signed=v=>`${String(v).startsWith('-')?'':'+'}${coins(v)}`;
 const netClass=v=>v==='0.00'?'unchanged':v.startsWith('-')?'negative':'positive';
 const pct=p=>`${(Number(p)*100).toFixed(1)}%`;
-const category={arena_stage:'擂台赛',breakout:'突围赛',grand_final:'总决赛',playoffs:'季后赛',regular_season:'常规赛',seat_decider:'卡位赛'};
+const category={arena_stage:'擂台赛',arena_tiebreak:'附加赛',breakout:'突围赛',grand_final:'总决赛',playoffs:'季后赛',regular_season:'常规赛',seat_decider:'卡位赛'};
 let data,sourceData,competitionKind='all',loyalCompetitionKind='all',mode='loyal',teamId='smoba:10027',session=null,playback=null,view=null;
 let chosenSide=null,chosenStake='100.00',controlsQuote=null;
 let scope={type:'season_team',seasonId:null,teamId},motionAllowed=true,completeTracked=false,recapTracked=false;
@@ -304,8 +304,12 @@ async function resume(){
     const raw=savedRaw(),saved=readCheckpoint(raw);
     if(profile!==saved.context.profile)await activateDataset(saved.context.profile);
     if(!sourceData)throw Error('当前资料未能加载，请重试。');
-    const restored=restoreCheckpoint(raw,sourceData.identity,c=>createCompetitionGame(sourceData,c.mode,c.teamId,c.scope,c.competitionKind));
+    const savedHash=saved.context.identity.dataHash;
+    const savedData=profile==='official'&&sourceData.identity.dataHash!==savedHash
+      ?await loadOfficial(savedHash):sourceData;
+    const restored=restoreCheckpoint(raw,savedData.identity,c=>createCompetitionGame(savedData,c.mode,c.teamId,c.scope,c.competitionKind));
     flushSave();detachSave();stopMotion();playback?.dispose();review.clear();
+    sourceData=savedData;
     mode=restored.context.mode;teamId=restored.context.teamId;scope={...restored.context.scope};
     applyCompetition(restored.context.competitionKind);session=restored.session;
     if(mode==='loyal')loyalCompetitionKind=competitionKind;
@@ -337,7 +341,10 @@ document.addEventListener('click',async event=>{
   if(!data)return;
   motionAllowed=event.detail!==0;
   try{switch(button.dataset.action){
-    case 'home':stopMotion();playback?.dispose();flushSave();detachSave();session=null;review.clear();renderHome();window.scrollTo({top:0,behavior:'instant'});break;
+    case 'home':stopMotion();playback?.dispose();flushSave();detachSave();session=null;review.clear();
+      if(profile==='official'&&sourceData!==datasetCache.get(profile))await activateDataset(profile);
+      else renderHome();
+      window.scrollTo({top:0,behavior:'instant'});break;
     case 'resume':await resume();break;
     case 'discard-save':discardDialog.returnValue='';discardDialog.showModal();break;
     case 'mode':mode=button.dataset.mode;trackCoin('coin-select-mode');applyCompetition(mode==='trader'?'all':loyalCompetitionKind);break;

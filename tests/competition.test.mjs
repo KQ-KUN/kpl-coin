@@ -3,6 +3,20 @@ import {decodeOfficial} from '../src/official-data.mjs';
 import {competitionType,filterCompetition,createCompetitionGame} from '../src/competition.mjs';
 import {historyIndex,recentForm} from '../src/challenge.mjs';
 const data=decodeOfficial(JSON.parse(readFileSync(new URL('../data/coin-official-v2.1.json',import.meta.url))));
+test('current default appends 54 verified annual matches and preserves all older predictions',()=>{
+ const current=decodeOfficial(JSON.parse(readFileSync(new URL('../data/coin-official-v2.2.json',import.meta.url))));
+ assert.deepEqual(current.rows.slice(0,data.rows.length),data.rows);
+ const annual=filterCompetition(current,'league').rows.filter(r=>r.season_id==='KPL2026S3');
+ assert.equal(annual.length,54);
+ assert.equal(new Set(annual.flatMap(r=>[r.team_a_id,r.team_b_id])).size,12);
+ assert.equal(annual.reduce((total,r)=>total+r.score_a+r.score_b,0),244);
+ assert.equal(annual.filter(r=>r.stage_category==='arena_tiebreak').length,1);
+ const final=annual.at(-1);
+ assert.deepEqual([final.date,final.score_a,final.score_b,final.winner_id],['2026-11-14',3,4,'smoba:10003']);
+ assert.equal(current.honors.at(-1).final_match_id,final.id);
+ const session=createCompetitionGame(current,'loyal','smoba:10003',{},'league');
+ assert.equal(session.finish().stats.eligible,filterCompetition(current,'league').teams.find(t=>t.id==='smoba:10003').match_count);
+});
 test('three competition ranges partition 2631 immutable predictions; annual finals are leagues',()=>{
  const before=JSON.stringify(data);const all=filterCompetition(data),league=filterCompetition(data,'league'),cup=filterCompetition(data,'cup');
  assert.equal(all.rows.length,2631);assert.equal(league.rows.length,1989);assert.equal(cup.rows.length,642);

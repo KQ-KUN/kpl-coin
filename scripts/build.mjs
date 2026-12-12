@@ -16,10 +16,16 @@ export async function build(){
   const dataBlob=await readFile(path.join(root,'data/coin-ui-v1.json'));
   if(dataBlob.length>manifest.runtime_budget_bytes)throw Error('运行时数据过大');
   decode(JSON.parse(dataBlob));
-  const officialBlob=await readFile(path.join(root,'data/coin-official-v2.1.json'));
-  const officialManifest=JSON.parse(await readFile(path.join(root,'data/official-manifest-v2.1.json')));
-  if(hash(officialBlob)!==officialManifest.sha256||officialBlob.length>officialManifest.budget_bytes||officialManifest.ledger_sha256!==manifest.assets['runtime/ledger.mjs'].sha256)throw Error('官方扩展资源变化');
-  decodeOfficial(JSON.parse(officialBlob));
+  async function officialRelease(version){
+    const blob=await readFile(path.join(root,`data/coin-official-v${version}.json`));
+    const file=JSON.parse(await readFile(path.join(root,`data/official-manifest-v${version}.json`)));
+    const payload=JSON.parse(blob);
+    if(file.schema_version!==`coin-official-${version}.0`||payload.schema_version!==file.schema_version||payload.model_version!==file.model_version
+      ||hash(blob)!==file.sha256||blob.length!==file.bytes||blob.length>file.budget_bytes||file.ledger_sha256!==manifest.assets['runtime/ledger.mjs'].sha256)throw Error('官方扩展资源变化');
+    decodeOfficial(payload);
+    return {schema:file.schema_version,model:file.model_version,sha256:file.sha256,bytes:blob.length};
+  }
+  const [official,previousOfficial]=await Promise.all([officialRelease('2.2'),officialRelease('2.1')]);
   const runtime=JSON.parse(await readFile(path.join(root,'config/runtime-files.json'),'utf8'));
   if(runtime.schemaVersion!==1||!Array.isArray(runtime.files)||new Set(runtime.files).size!==runtime.files.length)throw Error('运行文件清单无效');
   const files=[...runtime.files];
@@ -53,7 +59,7 @@ export async function build(){
     if(outputs['runtime/ledger.js'].sha256!==manifest.assets['runtime/ledger.mjs'].sha256)throw Error('账本构建内容变化');
     const release={version:pkg.version,build_id:buildId,schema:'coin-ui-1.0.0',model:'elo-day-v1.0.0',analytics_enabled:ANALYTICS_ENABLED,
       runtime_sha256:hash(dataBlob),ledger_sha256:manifest.assets['runtime/ledger.mjs'].sha256,
-      official:{schema:officialManifest.schema_version,model:officialManifest.model_version,sha256:officialManifest.sha256,bytes:officialBlob.length}};
+      official,previousOfficial};
     const releaseBytes=Buffer.from(JSON.stringify(release,null,2)+'\n');await writeFile(path.join(stage,'release.json'),releaseBytes);
     outputs['release.json']={bytes:releaseBytes.length,sha256:hash(releaseBytes)};
     const result={name:'KPL Coin',...release,runtime_bytes:dataBlob.length,standalone:true,source_files:inputs,files:outputs};

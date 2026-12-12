@@ -4,9 +4,13 @@ const forbidden=new Set(['smoba:20200001:2020050601','smoba:20200001:2020050602'
 const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
 const units=v=>{if(typeof v!=='string'||!/^\d+\.\d{12}$/.test(v))throw Error('无效扩展精度');return BigInt(v.replace('.',''));};
 export function decodeOfficial(d){
-  const versions={'coin-official-2.0.0':['elo-day-official-v2.0.0',2549,104,28],'coin-official-2.1.0':['elo-day-official-v2.1.0',2631,112,29]},expected=versions[d.schema_version];
+  const versions={
+    'coin-official-2.0.0':['elo-day-official-v2.0.0',2549,104,28,40],
+    'coin-official-2.1.0':['elo-day-official-v2.1.0',2631,112,29,40],
+    'coin-official-2.2.0':['elo-day-official-v2.2.0',2685,112,30,41],
+  },expected=versions[d.schema_version];
   if(!expected||d.model_version!==expected[0]||JSON.stringify(d.columns)!==JSON.stringify(columns)
-    ||d.matches.length!==expected[1]||d.teams.length!==expected[2]||d.seasons.length!==expected[3]||d.honors.length!==40)throw Error('扩展版本不匹配');
+    ||d.matches.length!==expected[1]||d.teams.length!==expected[2]||d.seasons.length!==expected[3]||d.honors.length!==expected[4])throw Error('扩展版本不匹配');
   if(new Set(d.teams.map(t=>t.id)).size!==d.teams.length||new Set(d.seasons.map(s=>s.id)).size!==d.seasons.length)throw Error('扩展实体重复');
   const seen=new Set();let last='';
   const rows=d.matches.map(v=>{
@@ -27,22 +31,31 @@ export function decodeOfficial(d){
     if(rows.filter(r=>[r.team_a_id,r.team_b_id].includes(t.id)).length!==t.match_count)throw Error('扩展参赛数不一致');
     if(t.icon!==null&&!/^assets\/teams\/\d+\.png$/.test(t.icon))throw Error('扩展队徽路径错误');
   }
-  if(new Set(d.honors.map(h=>h.id)).size!==40||d.honors.some(h=>!validDate(h.date)||h.date>d.cutoff||typeof h.champion_id!=='string'))throw Error('荣誉清单无效');
-  if(d.schema_version==='coin-official-2.1.0'){
+  if(new Set(d.honors.map(h=>h.id)).size!==expected[4]||d.honors.some(h=>!validDate(h.date)||h.date>d.cutoff||typeof h.champion_id!=='string'))throw Error('荣誉清单无效');
+  if(d.schema_version!=='coin-official-2.0.0'){
     if(!Array.isArray(d.archive)||d.archive.length!==48||new Set(d.archive.map(r=>r.id)).size!==48)throw Error('BO2档案不完整');
     for(const r of d.archive)if(seen.has(r.id)||r.best_of!==2||!validDate(r.date)||r.date>d.cutoff||typeof r.name_a!=='string'||typeof r.name_b!=='string'||r.team_a_id===r.team_b_id||![r.score_a,r.score_b].every(Number.isInteger)||Math.min(r.score_a,r.score_b)<0||r.score_a+r.score_b!==2||'odds_a' in r||'p_a' in r)throw Error('无效BO2只读档案');
   }
   return {metadata:d,rows,teams:d.teams,seasons:d.seasons,honors:d.honors};
 }
-export async function loadOfficial(){
+export async function loadOfficial(savedHash){
   const compiled='__COIN_BUILD_ID__',documentBuild=document.documentElement.dataset.build;
   if(documentBuild&&compiled!==documentBuild)throw Error('扩展页面版本不一致，请重新加载。');
   const r=await fetch('./release.json',{cache:'no-store'});if(!r.ok)throw Error('扩展版本加载失败');
   const release=await r.json();if(documentBuild&&release.build_id!==compiled)throw Error('扩展发布版本不一致');
-  const [response,mr]=await Promise.all([fetch('./data/coin-official-v2.1.json',{cache:'no-store'}),fetch('./data/official-manifest-v2.1.json',{cache:'no-store'})]);
+  const previous=Boolean(savedHash&&savedHash===release.previousOfficial?.sha256);
+  const dataset=previous?release.previousOfficial:release.official;
+  if(!dataset||savedHash&&savedHash!==dataset.sha256)throw Error('存档的数据版本已变化，不能继续旧挑战。可以重新开始。');
+  const version=previous?'2.1':'2.2';
+  const paths=previous?['./data/coin-official-v2.1.json','./data/official-manifest-v2.1.json']
+    :['./data/coin-official-v2.2.json','./data/official-manifest-v2.2.json'];
+  const [response,mr]=await Promise.all(paths.map(path=>fetch(path,{cache:'no-store'})));
   if(!response.ok||!mr.ok)throw Error('官方赛事扩展加载失败，请重新加载。');
   const bytes=await response.arrayBuffer(),m=await mr.json();
-  if(!release.official||release.official.schema!=='coin-official-2.1.0'||m.schema_version!==release.official.schema||release.official.sha256!==m.sha256||release.official.model!==m.model_version||release.ledger_sha256!==m.ledger_sha256||bytes.byteLength!==m.bytes||bytes.byteLength!==release.official.bytes||m.budget_bytes!==524288||bytes.byteLength>m.budget_bytes)throw Error('扩展缓存版本不一致');
-  await verifyBytes(bytes,m.sha256);return {...decodeOfficial(JSON.parse(new TextDecoder().decode(bytes))),
+  if(dataset.schema!==`coin-official-${version}.0`||m.schema_version!==dataset.schema||dataset.sha256!==m.sha256||dataset.model!==m.model_version||release.ledger_sha256!==m.ledger_sha256||bytes.byteLength!==m.bytes||bytes.byteLength!==dataset.bytes||m.budget_bytes!==524288||bytes.byteLength>m.budget_bytes)throw Error('扩展缓存版本不一致');
+  await verifyBytes(bytes,m.sha256);
+  const payload=JSON.parse(new TextDecoder().decode(bytes));
+  if(payload.schema_version!==m.schema_version||payload.model_version!==m.model_version)throw Error('扩展载荷版本不一致');
+  return {...decodeOfficial(payload),
     identity:{gameVersion:release.version,dataHash:m.sha256,ledgerHash:m.ledger_sha256}};
 }
